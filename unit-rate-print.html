@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>単位量あたりの大きさ 図で考えるプリント作成アプリ</title>
+<style id="dynamic-page-style">@page { size: A4 portrait; margin: 10mm; }</style>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --border: #d5dce6;
+  --border-strong: #9aa7b8;
+  --text: #1c2430;
+  --muted: #5a6778;
+  --primary: #1d4ed8;
+  --primary-hover: #1e40af;
+  --primary-soft: #eff6ff;
+  --accent: #0f766e;
+  --danger: #b91c1c;
+  --ans-red: #c81e1e;
+  --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  --radius: 8px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.45;
+}
+
+/* ===== Top Header & Tabs ===== */
+.app-header {
+  background: #172554;
+  color: #fff;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-brand h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.app-badge {
+  font-size: 11px;
+  background: rgba(255,255,255,0.16);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tab-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(255,255,255,0.08);
+  color: #e2e8f0;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tab-btn:hover {
+  background: rgba(255,255,255,0.18);
+}
+
+.tab-btn.active {
+  background: #ffffff;
+  color: #172554;
+  border-color: #ffffff;
+}
+
+/* ===== Tab Panels ===== */
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+/* ===== Create Tab Layout ===== */
+.workspace {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  min-height: calc(100vh - 52px);
+}
+
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 14px;
+  overflow-y: auto;
+  max-height: calc(100vh - 52px);
+  position: sticky;
+  top: 52px;
+}
+
+.setting-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: #fbfcfe;
+}
+
+.setting-group h2 {
+  margin: 0 0 8px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e6ecf5;
+  padding-bottom: 4px;
+}
+
+.field-row {
+  margin-bottom: 8px;
+}
+.field-row:last-child { margin-bottom: 0; }
+
+.field-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.check-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.check-grid.cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-item input[type="checkbox"],
+.check-item input[type="radio"] {
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+select, input[type="text"], input[type="number"] {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-size: 12.5px;
+  font-family: inherit;
+  background: #fff;
+  color: var(--text);
+}
+
+select:focus, input:focus {
+  outline: 2px solid #93c5fd;
+  border-color: var(--primary);
+}
+
+.inline-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.range-pair {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.range-pair input {
+  width: 68px;
+  text-align: center;
+}
+
+.range-pair span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.small-note {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* ===== Preview Area ===== */
+.preview-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.action-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 52px;
+  z-index: 30;
+}
+
+.action-left, .action-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.btn:hover { background: #f1f5f9; }
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--primary-hover); }
+
+.btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-accent:hover { background: #115e59; }
+
+.btn-danger {
+  background: #fff;
+  border-color: #fca5a5;
+  color: var(--danger);
+}
+.btn-danger:hover { background: #fef2f2; }
+
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  border-right: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--text);
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.seg-btn:last-child { border-right: none; }
+.seg-btn.active {
+  background: #1e3a8a;
+  color: #fff;
+}
+
+.status-strip {
+  background: #eef2ff;
+  border-bottom: 1px solid #c7d2fe;
+  padding: 6px 16px;
+  font-size: 12px;
+  color: #1e3a8a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.code-chip {
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+  background: #fff;
+  border: 1px solid #93c5fd;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: #1e3a8a;
+  user-select: all;
+}
+
+.preview-canvas {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  overflow-x: auto;
+}
+
+.preview-canvas.side-by-side {
+  align-items: stretch;
+}
+
+.sheet-pair {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.preview-canvas.side-by-side .sheet-pair {
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* ===== Printable Sheet Styling ===== */
+.sheet {
+  background: #ffffff;
+  color: #111111;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+  border: 1px solid #cbd5e1;
+  padding: 10mm 11mm;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+}
+
+/* Paper dimensions for screen preview */
+.sheet.paper-a4-portrait  { width: 210mm; min-height: 297mm; }
+.sheet.paper-a4-landscape { width: 297mm; min-height: 210mm; }
+.sheet.paper-b5-portrait  { width: 182mm; min-height: 257mm; padding: 8.5mm 9.5mm; }
+.sheet.paper-b5-landscape { width: 257mm; min-height: 182mm; padding: 8.5mm 9.5mm; }
+
+.preview-canvas.side-by-side .sheet.paper-a4-portrait { width: 150mm; min-height: 212mm; font-size: 0.85em; }
+.preview-canvas.side-by-side .sheet.paper-b5-portrait { width: 140mm; min-height: 198mm; font-size: 0.85em; }
+.preview-canvas.side-by-side .sheet.paper-a4-landscape { width: 195mm; min-height: 138mm; font-size: 0.85em; }
+.preview-canvas.side-by-side .sheet.paper-b5-landscape { width: 185mm; min-height: 131mm; font-size: 0.85em; }
+
+.sheet-header {
+  border-bottom: 2px solid #111;
+  padding-bottom: 5px;
+  margin-bottom: 8px;
+}
+
+.sheet-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sheet-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sheet-kind-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1.5px solid #111;
+}
+
+.sheet-kind-badge.answer {
+  border-color: var(--ans-red);
+  color: var(--ans-red);
+}
+
+.sheet-meta {
+  font-size: 10.5px;
+  color: #333;
+  font-family: Consolas, "Courier New", monospace;
+  white-space: nowrap;
+}
+
+.student-info-row {
+  margin-top: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.student-fields {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.blank-line {
+  display: inline-block;
+  border-bottom: 1px solid #222;
+  min-width: 26px;
+  height: 1em;
+}
+.blank-line.name { min-width: 130px; }
+.blank-line.date { min-width: 22px; }
+
+.problems-grid {
+  display: grid;
+  gap: 8px 12px;
+  flex: 1;
+  align-content: start;
+}
+
+.problems-grid.cols-1 { grid-template-columns: 1fr; }
+.problems-grid.cols-2 { grid-template-columns: 1fr 1fr; }
+
+.problem-card {
+  border: 1px solid #999;
+  border-radius: 5px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.problem-text {
+  font-size: 11.8px;
+  line-height: 1.42;
+  margin-bottom: 5px;
+}
+
+.problem-num {
+  display: inline-block;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.diagram-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 2px 0 4px 0;
+  width: 100%;
+}
+
+.diagram-wrap svg {
+  width: 100%;
+  height: auto;
+  max-height: 118px;
+  display: block;
+}
+
+.problems-grid.cols-1 .diagram-wrap svg {
+  max-height: 126px;
+}
+
+.convert-grid {
+  display: grid;
+  grid-template-columns: 1fr 22px 1fr;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.convert-arrow {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+}
+
+.convert-box {
+  border: 1px dashed #aaa;
+  border-radius: 4px;
+  padding: 3px 4px;
+}
+
+.convert-box-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #444;
+  margin-bottom: 2px;
+}
+
+.choices-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  margin: 3px 0 5px 0;
+}
+
+.choice-item {
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  padding: 3px 4px;
+  position: relative;
+}
+
+.choice-item.correct-highlight {
+  border: 2px solid var(--ans-red);
+  background: #fff5f5;
+}
+
+.choice-badge {
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.choice-item.correct-highlight .choice-badge {
+  color: var(--ans-red);
+}
+
+.answer-area {
+  border-top: 1px dotted #aaa;
+  padding-top: 5px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.answer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eq-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 140px;
+}
+
+.ans-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.write-underline {
+  display: inline-block;
+  border-bottom: 1px solid #333;
+  min-width: 95px;
+  height: 1.15em;
+  flex: 1;
+}
+
+.write-underline.short {
+  min-width: 52px;
+  flex: 0 0 auto;
+}
+
+.guide-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.3px solid #222;
+  min-width: 34px;
+  height: 20px;
+  padding: 0 4px;
+  font-weight: 700;
+  font-size: 11.5px;
+  background: #fff;
+}
+
+.guide-op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.3px solid #222;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  font-weight: 700;
+  font-size: 11.5px;
+}
+
+.ans-red {
+  color: var(--ans-red);
+  font-weight: 700;
+}
+
+.sheet-footer {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid #ccc;
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  color: #555;
+}
+
+/* Compact density for 10-12 problems */
+.sheet.dense .problem-card { padding: 4px 7px; }
+.sheet.dense .problem-text { font-size: 10.6px; margin-bottom: 3px; }
+.sheet.dense .diagram-wrap svg { max-height: 82px; }
+.sheet.dense .answer-area { font-size: 10.5px; padding-top: 3px; }
+.sheet.dense .problems-grid { gap: 5px 9px; }
+
+/* ===== Reproduce & Presets Tabs ===== */
+.centered-container {
+  max-width: 820px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+.card-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow);
+  margin-bottom: 18px;
+}
+
+.card-panel h2 {
+  margin: 0 0 8px 0;
+  font-size: 17px;
+  color: #172554;
+}
+
+.card-panel p {
+  margin: 0 0 14px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.code-input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.code-input-row input {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 15px;
+  padding: 9px 12px;
+}
+
+.feedback-msg {
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 20px;
+}
+
+.feedback-msg.ok { color: #0f766e; }
+.feedback-msg.err { color: var(--danger); }
+
+.preset-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.preset-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fbfcfe;
+  flex-wrap: wrap;
+}
+
+.preset-info h3 {
+  margin: 0 0 3px 0;
+  font-size: 14px;
+  color: #1c2430;
+}
+
+.preset-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.preset-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  background: #172554;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 200;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ===== Print Styles ===== */
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .app-header,
+  .sidebar,
+  .action-bar,
+  .status-strip,
+  .toast,
+  #tab-reproduce,
+  #tab-presets {
+    display: none !important;
+  }
+  #tab-create {
+    display: block !important;
+  }
+  .workspace {
+    display: block !important;
+  }
+  .preview-canvas {
+    padding: 0 !important;
+    gap: 0 !important;
+    display: block !important;
+  }
+  .sheet-pair {
+    display: block !important;
+  }
+  .sheet {
+    width: 100% !important;
+    min-height: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 1em !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .sheet:last-of-type {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  body.print-problem .sheet.sheet-answer {
+    display: none !important;
+  }
+  body.print-answer .sheet.sheet-problem {
+    display: none !important;
+  }
+  .choice-item.correct-highlight {
+    background: #fff !important;
+    border: 2px solid var(--ans-red) !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: static;
+    max-height: none;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .action-bar {
+    position: static;
+  }
+}
+</style>
+</head>
+<body class="print-both">
+
+<header class="app-header">
+  <div class="app-brand">
+    <h1>単位量あたりの大きさ 図で考えるプリント作成アプリ</h1>
+    <span class="app-badge">完全オフライン・印刷／Word対応</span>
+  </div>
+  <nav class="tab-nav" aria-label="メインタブ">
+    <button type="button" class="tab-btn active" data-tab="create" id="tab-btn-create">作成</button>
+    <button type="button" class="tab-btn" data-tab="reproduce" id="tab-btn-reproduce">番号で再現</button>
+    <button type="button" class="tab-btn" data-tab="presets" id="tab-btn-presets">保存した設定</button>
+  </nav>
+</header>
+
+<!-- ===== TAB 1: 作成 ===== -->
+<main id="tab-create" class="tab-panel active">
+  <div class="workspace">
+    <aside class="sidebar" aria-label="プリント設定">
+      <div class="setting-group">
+        <h2>1. 問題の型（F-01）</h2>
+        <div class="check-grid">
+          <label class="check-item"><input type="checkbox" id="type-A" checked> A：全体を求める（×）</label>
+          <label class="check-item"><input type="checkbox" id="type-B" checked> B：1あたりを求める（÷）</label>
+          <label class="check-item"><input type="checkbox" id="type-C" checked> C：いくつ分を求める（÷）</label>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h2>2. 図の種類と出題形式（F-02 / F-20〜24）</h2>
+        <div class="field-row">
+          <label class="field-label" for="diagram-type">図の種類</label>
+          <select id="diagram-type">
+            <option value="grid">マス目</option>
+            <option value="tape">テープ図</option>
+            <option value="segment">線分図</option>
+            <option value="dnl" selected>2本の数直線</option>
+            <option value="mix">混ぜる（4種類ミックス）</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="question-mode">出題形式</label>
+          <select id="question-mode">
+            <option value="read" selected>図を見て式を立てる（F-20）</option>
+            <option value="fill">図をかき入れる（F-21）</option>
+            <option value="choose">文章から図を選ぶ：3択（F-22）</option>
+            <option value="convert">図をかえて表す（F-23）</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="eq-guide">式の空欄ガイド（F-24）</label>
+          <select id="eq-guide">
+            <option value="none" selected>なし（自由記述）</option>
+            <option value="boxes">あり（□ ○ □ ＝ □ の枠）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h2>3. 数の設定（F-03 / F-06）</h2>
+        <div class="field-row">
+          <label class="field-label" for="num-mode">数の種類</label>
+          <select id="num-mode">
+            <option value="int" selected>整数</option>
+            <option value="dec_unit">1あたりが小数（小数第1位）</option>
+            <option value="dec_count">いくつ分が小数（0.5刻み・小数第1位）</option>
+            <option value="dec_both">両方小数（わり切れる）</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">1あたりの量の範囲</span>
+          <div class="range-pair">
+            <input type="number" id="unit-min" value="2" min="1" max="500">
+            <span>〜</span>
+            <input type="number" id="unit-max" value="12" min="1" max="500">
+          </div>
+        </div>
+        <div class="field-row">
+          <span class="field-label">いくつ分の範囲</span>
+          <div class="range-pair">
+            <input type="number" id="count-min" value="2" min="1" max="50">
+            <span>〜</span>
+            <input type="number" id="count-max" value="8" min="1" max="50">
+          </div>
+          <div class="small-note">※ いくつ分が小数モードでは 0.5〜範囲上限 の小数が自動出題されます</div>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h2>4. 量と場面（F-04）</h2>
+        <div class="check-grid cols-2">
+          <label class="check-item"><input type="checkbox" id="cat-length" checked> 長さ (cm/m)</label>
+          <label class="check-item"><input type="checkbox" id="cat-weight" checked> 重さ (g/kg)</label>
+          <label class="check-item"><input type="checkbox" id="cat-volume" checked> かさ (mL/L)</label>
+          <label class="check-item"><input type="checkbox" id="cat-price" checked> 代金 (円)</label>
+          <label class="check-item"><input type="checkbox" id="cat-density" checked> こみぐあい (人・㎡)</label>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <h2>5. レイアウト・用紙（F-05 / N-05）</h2>
+        <div class="field-row">
+          <label class="field-label" for="sheet-title-input">プリントタイトル</label>
+          <input type="text" id="sheet-title-input" value="単位量あたりの大きさ 図で考えるプリント">
+        </div>
+        <div class="inline-2 field-row">
+          <div>
+            <label class="field-label" for="problems-per-sheet">1枚の問題数</label>
+            <select id="problems-per-sheet">
+              <option value="4">4問</option>
+              <option value="6" selected>6問</option>
+              <option value="8">8問</option>
+              <option value="10">10問</option>
+              <option value="12">12問</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="sheet-count">枚数</label>
+            <select id="sheet-count">
+              <option value="1" selected>1枚</option>
+              <option value="2">2枚</option>
+              <option value="3">3枚</option>
+              <option value="4">4枚</option>
+              <option value="5">5枚</option>
+            </select>
+          </div>
+        </div>
+        <div class="inline-2 field-row">
+          <div>
+            <label class="field-label" for="layout-cols">段組</label>
+            <select id="layout-cols">
+              <option value="1">1列</option>
+              <option value="2" selected>2列</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="paper-size">用紙サイズ</label>
+            <select id="paper-size">
+              <option value="a4-portrait" selected>A4 縦</option>
+              <option value="a4-landscape">A4 横</option>
+              <option value="b5-portrait">B5 縦</option>
+              <option value="b5-landscape">B5 横</option>
+            </select>
+          </div>
+        </div>
+        <div class="inline-2 field-row">
+          <div>
+            <label class="field-label" for="unknown-mark">未知数の記号</label>
+            <select id="unknown-mark">
+              <option value="□" selected>□（しかく）</option>
+              <option value="？">？（はてな）</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="dnl-label-side">数直線の単位位置</label>
+            <select id="dnl-label-side">
+              <option value="right" selected>右側</option>
+              <option value="left">左側</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="preview-pane" aria-label="プリントプレビュー">
+      <div class="action-bar">
+        <div class="action-left">
+          <div class="seg-group" role="group" aria-label="表示切替">
+            <button type="button" class="seg-btn active" data-view="problem" id="view-problem">問題用紙</button>
+            <button type="button" class="seg-btn" data-view="answer" id="view-answer">解答用紙</button>
+            <button type="button" class="seg-btn" data-view="both" id="view-both">並べて見る</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-regenerate">作り直す</button>
+        </div>
+        <div class="action-right">
+          <button type="button" class="btn" id="btn-print-both">印刷（問題＋解答）</button>
+          <button type="button" class="btn" id="btn-print-problem">問題のみ印刷</button>
+          <button type="button" class="btn" id="btn-print-answer">解答のみ印刷</button>
+          <button type="button" class="btn btn-accent" id="btn-export-docx">Word (.docx) 書き出し</button>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div>
+          プリント番号：<span class="code-chip" id="current-code-display">UR1-...</span>
+          <button type="button" class="btn" id="btn-copy-code" style="padding:2px 8px;font-size:11px;margin-left:6px;">番号をコピー</button>
+        </div>
+        <div id="verify-status">検算OK：全問 1あたり×いくつ分＝全体 を検証済み</div>
+      </div>
+
+      <div class="preview-canvas" id="preview-canvas"></div>
+    </section>
+  </div>
+</main>
+
+<!-- ===== TAB 2: 番号で再現 ===== -->
+<section id="tab-reproduce" class="tab-panel">
+  <div class="centered-container">
+    <div class="card-panel">
+      <h2>プリント番号で再現（F-33）</h2>
+      <p>問題用紙・解答用紙の右上および下部に印刷されている「プリント番号（例：<code>UR1-...</code>）」を入力すると、まったく同じ設定・問題・図・解答を再現できます。</p>
+      <div class="code-input-row">
+        <input type="text" id="reproduce-input" placeholder="例: UR1-...">
+        <button type="button" class="btn btn-primary" id="btn-reproduce">この番号で再現する</button>
+      </div>
+      <div class="feedback-msg" id="reproduce-feedback"></div>
+    </div>
+    <div class="card-panel">
+      <h2>現在のプリント番号</h2>
+      <p>今作成しているプリントをあとで再現したい場合は、この番号を控えておくかコピーしてください。</p>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="code-chip" id="reproduce-current-code" style="font-size:15px;padding:6px 12px;">UR1-...</span>
+        <button type="button" class="btn" id="btn-copy-code-tab2">番号をコピー</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TAB 3: 保存した設定 ===== -->
+<section id="tab-presets" class="tab-panel">
+  <div class="centered-container">
+    <div class="card-panel">
+      <h2>現在の設定に名前を付けて保存（F-34）</h2>
+      <p>よく使う単元・学年の設定をブラウザ（localStorage）に保存し、ワンクリックで呼び出せます。</p>
+      <div class="code-input-row">
+        <input type="text" id="preset-name-input" placeholder="例：5年2組 小数のわり算 確認プリント">
+        <button type="button" class="btn btn-primary" id="btn-save-preset">現在の設定を保存</button>
+      </div>
+      <div class="feedback-msg" id="preset-feedback"></div>
+    </div>
+
+    <div class="card-panel">
+      <h2>標準プリセット（すぐ使えるおすすめ設定）</h2>
+      <div class="preset-list" id="builtin-preset-list"></div>
+    </div>
+
+    <div class="card-panel">
+      <h2>保存したマイ設定</h2>
+      <div class="preset-list" id="user-preset-list"></div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  /* =====================================================================
+     1. Seeded Deterministic PRNG (Mulberry32) & Scaled Integer Arithmetic
+     ===================================================================== */
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function randInt(rng, min, max) {
+    if (max < min) { const tmp = min; min = max; max = tmp; }
+    return min + Math.floor(rng() * (max - min + 1));
+  }
+
+  function pick(rng, arr) {
+    return arr[Math.floor(rng() * arr.length)];
+  }
+
+  // Exact scaled integer formatter: val is integer scaled by scale (1, 10, 100)
+  function formatScaled(val, scale) {
+    const sign = val < 0 ? "-" : "";
+    const abs = Math.abs(Math.round(val));
+    if (scale === 1) return sign + String(abs);
+    const intPart = Math.floor(abs / scale);
+    const fracPart = abs % scale;
+    if (fracPart === 0) return sign + String(intPart);
+    const digits = scale === 10 ? 1 : 2;
+    let fracStr = String(fracPart).padStart(digits, "0");
+    fracStr = fracStr.replace(/0+$/, "");
+    return sign + intPart + "." + fracStr;
+  }
+
+  // N-03: Strict exact arithmetic verification
+  function checkProblem(p) {
+    if (!Number.isInteger(p.unit10) || !Number.isInteger(p.count10) || !Number.isInteger(p.total100)) {
+      throw new Error("Non-integer scaled representation detected");
+    }
+    if (p.unit10 <= 0 || p.count10 <= 0 || p.total100 <= 0) {
+      throw new Error("Non-positive value detected");
+    }
+    if (p.unit10 * p.count10 !== p.total100) {
+      throw new Error("Arithmetic mismatch: unit * count !== total");
+    }
+    if (p.total100 % p.count10 !== 0 || (p.total100 / p.count10) !== p.unit10) {
+      throw new Error("Division B mismatch");
+    }
+    if (p.total100 % p.unit10 !== 0 || (p.total100 / p.unit10) !== p.count10) {
+      throw new Error("Division C mismatch");
+    }
+    return true;
+  }
+
+  /* =====================================================================
+     2. Built-in Presets & Settings Schema + Print Code (F-33 / F-34)
+     ===================================================================== */
+  const STORAGE_KEY = "unit_rate_print_presets_v1";
+
+  const BUILTIN_PRESETS = [
+    {
+      id: "builtin-1",
+      name: "3年導入：マス目・型A",
+      desc: "マス目図で『1あたり×いくつ分＝全体』のイメージをつかむ導入プリント（整数・6問・2列）",
+      settings: {
+        types: ["A"],
+        diagramType: "grid",
+        questionMode: "read",
+        eqGuide: "boxes",
+        numMode: "int",
+        unitMin: 2, unitMax: 9,
+        countMin: 2, countMax: 6,
+        categories: ["length", "weight", "volume", "price"],
+        title: "かけ算と図（全体をもとめよう）",
+        perSheet: 6,
+        sheetCount: 1,
+        cols: 2,
+        paperSize: "a4-portrait",
+        unknownMark: "□",
+        dnlLabelSide: "right"
+      }
+    },
+    {
+      id: "builtin-2",
+      name: "4年わり算：テープ図・型B/C",
+      desc: "テープ図で『1あたり』と『いくつ分』のわり算の違いを整理するプリント（整数・6問・2列）",
+      settings: {
+        types: ["B", "C"],
+        diagramType: "tape",
+        questionMode: "read",
+        eqGuide: "none",
+        numMode: "int",
+        unitMin: 3, unitMax: 15,
+        countMin: 2, countMax: 8,
+        categories: ["length", "weight", "volume", "price"],
+        title: "テープ図で考えるわり算プリント",
+        perSheet: 6,
+        sheetCount: 1,
+        cols: 2,
+        paperSize: "a4-portrait",
+        unknownMark: "□",
+        dnlLabelSide: "right"
+      }
+    },
+    {
+      id: "builtin-3",
+      name: "5年単位量：2本の数直線・小数",
+      desc: "2本の数直線を使って小数の乗除・単位量あたりの大きさを立式するプリント（A/B/C混合・6問）",
+      settings: {
+        types: ["A", "B", "C"],
+        diagramType: "dnl",
+        questionMode: "read",
+        eqGuide: "none",
+        numMode: "dec_count",
+        unitMin: 4, unitMax: 24,
+        countMin: 1, countMax: 6,
+        categories: ["length", "weight", "volume", "price", "density"],
+        title: "単位量あたりの大きさと数直線プリント",
+        perSheet: 6,
+        sheetCount: 1,
+        cols: 2,
+        paperSize: "a4-portrait",
+        unknownMark: "□",
+        dnlLabelSide: "right"
+      }
+    },
+    {
+      id: "builtin-4",
+      name: "図の選び方トレーニング",
+      desc: "文章から正しい図を3択（ア・イ・ウ）で選び、立式まで行う思考力プリント（4問・1列）",
+      settings: {
+        types: ["A", "B", "C"],
+        diagramType: "mix",
+        questionMode: "choose",
+        eqGuide: "none",
+        numMode: "int",
+        unitMin: 3, unitMax: 12,
+        countMin: 2, countMax: 7,
+        categories: ["length", "weight", "volume", "price", "density"],
+        title: "文章に合う図を選ぼうトレーニング",
+        perSheet: 4,
+        sheetCount: 1,
+        cols: 1,
+        paperSize: "a4-portrait",
+        unknownMark: "□",
+        dnlLabelSide: "right"
+      }
+    }
+  ];
+
+  const DIAGRAM_ENUM = ["grid", "tape", "segment", "dnl", "mix"];
+  const QMODE_ENUM   = ["read", "fill", "choose", "convert"];
+  const NMODE_ENUM   = ["int", "dec_unit", "dec_count", "dec_both"];
+  const PAPER_ENUM   = ["a4-portrait", "a4-landscape", "b5-portrait", "b5-landscape"];
+  const CAT_ENUM     = ["length", "weight", "volume", "price", "density"];
+
+  function encodePrintCode(s, seed) {
+    let typeMask = 0;
+    if (s.types.includes("A")) typeMask |= 1;
+    if (s.types.includes("B")) typeMask |= 2;
+    if (s.types.includes("C")) typeMask |= 4;
+    let catMask = 0;
+    CAT_ENUM.forEach((c, i) => { if (s.categories.includes(c)) catMask |= (1 << i); });
+
+    const parts = [
+      (seed >>> 0).toString(36).toUpperCase(),
+      typeMask.toString(36),
+      DIAGRAM_ENUM.indexOf(s.diagramType).toString(36),
+      QMODE_ENUM.indexOf(s.questionMode).toString(36),
+      s.eqGuide === "boxes" ? "1" : "0",
+      NMODE_ENUM.indexOf(s.numMode).toString(36),
+      Number(s.unitMin).toString(36),
+      Number(s.unitMax).toString(36),
+      Number(s.countMin).toString(36),
+      Number(s.countMax).toString(36),
+      catMask.toString(36),
+      Number(s.perSheet).toString(36),
+      Number(s.sheetCount).toString(36),
+      Number(s.cols).toString(36),
+      PAPER_ENUM.indexOf(s.paperSize).toString(36),
+      s.unknownMark === "？" ? "1" : "0",
+      s.dnlLabelSide === "left" ? "1" : "0"
+    ];
+    return "UR1-" + parts.join("-");
+  }
+
+  function decodePrintCode(code) {
+    const clean = (code || "").trim().toUpperCase();
+    const segs = clean.split("-");
+    if (segs.length !== 18 || segs[0] !== "UR1") return null;
+    try {
+      const seed = parseInt(segs[1], 36) >>> 0;
+      const typeMask = parseInt(segs[2], 36);
+      const types = [];
+      if (typeMask & 1) types.push("A");
+      if (typeMask & 2) types.push("B");
+      if (typeMask & 4) types.push("C");
+      if (types.length === 0) return null;
+
+      const diagramType = DIAGRAM_ENUM[parseInt(segs[3], 36)];
+      const questionMode = QMODE_ENUM[parseInt(segs[4], 36)];
+      const eqGuide = segs[5] === "1" ? "boxes" : "none";
+      const numMode = NMODE_ENUM[parseInt(segs[6], 36)];
+      const unitMin = parseInt(segs[7], 36);
+      const unitMax = parseInt(segs[8], 36);
+      const countMin = parseInt(segs[9], 36);
+      const countMax = parseInt(segs[10], 36);
+      const catMask = parseInt(segs[11], 36);
+      const categories = [];
+      CAT_ENUM.forEach((c, i) => { if (catMask & (1 << i)) categories.push(c); });
+      if (categories.length === 0) return null;
+
+      const perSheet = parseInt(segs[12], 36);
+      const sheetCount = parseInt(segs[13], 36);
+      const cols = parseInt(segs[14], 36);
+      const paperSize = PAPER_ENUM[parseInt(segs[15], 36)];
+      const unknownMark = segs[16] === "1" ? "？" : "□";
+      const dnlLabelSide = segs[17] === "1" ? "left" : "right";
+
+      if (!diagramType || !questionMode || !numMode || !paperSize) return null;
+      if (![4,6,8,10,12].includes(perSheet)) return null;
+      if (sheetCount < 1 || sheetCount > 5) return null;
+      if (![1,2].includes(cols)) return null;
+
+      return {
+        seed,
+        settings: {
+          types, diagramType, questionMode, eqGuide, numMode,
+          unitMin, unitMax, countMin, countMax, categories,
+          perSheet, sheetCount, cols, paperSize, unknownMark, dnlLabelSide
+        }
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /* =====================================================================
+     3. Word Problem Scenarios (F-04)
+     ===================================================================== */
+  const SCENARIOS = {
+    length: [
+      {
+        item: "リボン",
+        qtyUnit: "cm",
+        countUnit: "本",
+        allowDecCount: false,
+        textA: (u, c) => `1本 ${u}cm のリボンが ${c}本 あります。全部で長さは何cmですか。`,
+        textB: (t, c) => `同じ長さのリボンを ${c}本 つなげたら、全部で ${t}cm になりました。リボン1本の長さは何cmですか。`,
+        textC: (u, t) => `1本 ${u}cm のリボンを何本か集めたら、全部で ${t}cm になりました。リボンは何本ありますか。`
+      },
+      {
+        item: "テープ",
+        qtyUnit: "m",
+        countUnit: "本",
+        allowDecCount: false,
+        textA: (u, c) => `1本 ${u}m のテープが ${c}本 あります。全体の長さは何mですか。`,
+        textB: (t, c) => `同じ長さのテープ ${c}本 分の長さが ${t}m です。テープ1本の長さは何mですか。`,
+        textC: (u, t) => `1本 ${u}m のテープを何本か合わせると ${t}m になります。テープは何本ですか。`
+      },
+      {
+        item: "ロープ",
+        qtyUnit: "m",
+        countUnit: "倍",
+        allowDecCount: true,
+        textA: (u, c) => `赤いロープの長さは ${u}m です。青いロープは赤いロープの ${c}倍 の長さです。青いロープは何mですか。`,
+        textB: (t, c) => `青いロープの長さは ${t}m で、赤いロープの ${c}倍 です。赤いロープの長さは何mですか。`,
+        textC: (u, t) => `赤いロープは ${u}m、青いロープは ${t}m です。青いロープは赤いロープの何倍ですか。`
+      }
+    ],
+    weight: [
+      {
+        item: "鉄のぼう",
+        qtyUnit: "kg",
+        countUnit: "m",
+        allowDecCount: true,
+        textA: (u, c) => `1m の重さが ${u}kg の鉄のぼうがあります。この鉄のぼう ${c}m の重さは何kgですか。`,
+        textB: (t, c) => `${c}m の重さが ${t}kg の鉄のぼうがあります。この鉄のぼう 1m の重さは何kgですか。`,
+        textC: (u, t) => `1m の重さが ${u}kg の鉄のぼうがあります。重さが ${t}kg のとき、長さは何mですか。`
+      },
+      {
+        item: "ねんど",
+        qtyUnit: "g",
+        countUnit: "個",
+        allowDecCount: false,
+        textA: (u, c) => `1個 ${u}g のねんどが ${c}個 あります。全部で重さは何gですか。`,
+        textB: (t, c) => `同じ重さのねんどが ${c}個 あり、全部で ${t}g です。ねんど1個の重さは何gですか。`,
+        textC: (u, t) => `1個 ${u}g のねんどを何個か集めたら、全部で ${t}g になりました。ねんどは何個ですか。`
+      }
+    ],
+    volume: [
+      {
+        item: "ペンキ",
+        qtyUnit: "L",
+        countUnit: "㎡",
+        allowDecCount: true,
+        textA: (u, c) => `1㎡ のかべをぬるのに ${u}L 使うペンキがあります。${c}㎡ ぬるには何Lいりますか。`,
+        textB: (t, c) => `${c}㎡ のかべをぬるのにペンキを ${t}L 使いました。1㎡ あたり何L使いましたか。`,
+        textC: (u, t) => `1㎡ ぬるのに ${u}L 使うペンキがあります。${t}L あると、何㎡ ぬれますか。`
+      },
+      {
+        item: "ジュース",
+        qtyUnit: "mL",
+        countUnit: "本",
+        allowDecCount: false,
+        textA: (u, c) => `1本に ${u}mL 入ったジュースが ${c}本 あります。全部で何mLありますか。`,
+        textB: (t, c) => `同じ量のジュースが ${c}本 あり、全部で ${t}mL です。1本に何mL入っていますか。`,
+        textC: (u, t) => `1本に ${u}mL 入ったジュースが何本かあり、全部で ${t}mL です。ジュースは何本ありますか。`
+      }
+    ],
+    price: [
+      {
+        item: "リボン",
+        qtyUnit: "円",
+        countUnit: "m",
+        allowDecCount: true,
+        textA: (u, c) => `1m のねだんが ${u}円 のリボンを ${c}m 買います。代金は何円ですか。`,
+        textB: (t, c) => `${c}m の代金が ${t}円 のリボンがあります。1m のねだんは何円ですか。`,
+        textC: (u, t) => `1m のねだんが ${u}円 のリボンを買って、${t}円 はらいました。何m買いましたか。`
+      },
+      {
+        item: "ノート",
+        qtyUnit: "円",
+        countUnit: "さつ",
+        allowDecCount: false,
+        textA: (u, c) => `1さつ ${u}円 のノートを ${c}さつ 買います。代金は全部で何円ですか。`,
+        textB: (t, c) => `同じノートを ${c}さつ 買ったら、代金は ${t}円 でした。ノート1さつは何円ですか。`,
+        textC: (u, t) => `1さつ ${u}円 のノートを何さつか買ったら、代金は ${t}円 でした。何さつ買いましたか。`
+      }
+    ],
+    density: [
+      {
+        item: "花だん",
+        qtyUnit: "本",
+        countUnit: "㎡",
+        allowDecCount: true,
+        textA: (u, c) => `1㎡ あたり ${u}本 の花がうえてある花だんがあります。${c}㎡ では花は何本ありますか。`,
+        textB: (t, c) => `面積が ${c}㎡ の花だんに花が ${t}本 うえてあります。1㎡ あたり何本ですか。`,
+        textC: (u, t) => `1㎡ あたり ${u}本 の花がうえてある花だんに、花が全部で ${t}本 あります。面積は何㎡ですか。`
+      },
+      {
+        item: "部屋",
+        qtyUnit: "人",
+        countUnit: "㎡",
+        allowDecCount: true,
+        textA: (u, c) => `1㎡ あたり ${u}人 の割合で人がいる部屋があります。広さが ${c}㎡ のとき、人は何人ですか。`,
+        textB: (t, c) => `広さが ${c}㎡ の部屋に人が ${t}人 います。1㎡ あたり何人ですか。`,
+        textC: (u, t) => `1㎡ あたり ${u}人 の割合で、全部で ${t}人 います。部屋の広さは何㎡ですか。`
+      }
+    ]
+  };
+
+  /* =====================================================================
+     4. Problem Generator (F-01〜F-06, N-03)
+     ===================================================================== */
+  function generateNumbers(rng, s, allowDecCount) {
+    const uMin = Math.max(1, Math.min(500, Math.floor(Number(s.unitMin) || 2)));
+    const uMax = Math.max(uMin, Math.min(500, Math.floor(Number(s.unitMax) || 12)));
+    const cMin = Math.max(1, Math.min(50, Math.floor(Number(s.countMin) || 2)));
+    const cMax = Math.max(cMin, Math.min(50, Math.floor(Number(s.countMax) || 8)));
+
+    let unit10, count10;
+    const mode = s.numMode;
+
+    if (mode === "int") {
+      unit10 = randInt(rng, uMin, uMax) * 10;
+      count10 = randInt(rng, cMin, cMax) * 10;
+    } else if (mode === "dec_unit") {
+      // 1-decimal unit, integer count
+      const baseU = randInt(rng, uMin, uMax);
+      const fracU = pick(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      unit10 = baseU * 10 + fracU;
+      count10 = randInt(rng, cMin, cMax) * 10;
+    } else if (mode === "dec_count") {
+      // integer unit, decimal count (0.5 steps or clean 1-decimal)
+      unit10 = randInt(rng, uMin, uMax) * 10;
+      if (allowDecCount) {
+        const decChoices = [];
+        // Include 0.5, 0.6, 0.8 when cMin === 1, and X.5 / X.2 / X.4 up to cMax
+        if (cMin <= 1) {
+          decChoices.push(5, 6, 8);
+        }
+        for (let k = Math.max(1, cMin); k < cMax; k++) {
+          decChoices.push(k * 10 + 5);
+          decChoices.push(k * 10 + 2);
+          decChoices.push(k * 10 + 4);
+        }
+        if (decChoices.length === 0) decChoices.push(cMin * 10 + 5);
+        count10 = pick(rng, decChoices);
+      } else {
+        count10 = randInt(rng, cMin, cMax) * 10;
+      }
+    } else {
+      // dec_both: both 1-decimal, exact product at scale 100
+      const baseU = randInt(rng, uMin, uMax);
+      const fracU = pick(rng, [2, 4, 5, 6, 8]);
+      unit10 = baseU * 10 + fracU;
+      if (allowDecCount) {
+        const decChoices = [];
+        if (cMin <= 1) decChoices.push(5, 6, 8);
+        for (let k = Math.max(1, cMin); k < cMax; k++) {
+          decChoices.push(k * 10 + 5, k * 10 + 2, k * 10 + 4);
+        }
+        if (decChoices.length === 0) decChoices.push(cMin * 10 + 5);
+        count10 = pick(rng, decChoices);
+      } else {
+        count10 = randInt(rng, cMin, cMax) * 10;
+      }
+    }
+
+    const total100 = unit10 * count10;
+    return { unit10, count10, total100 };
+  }
+
+  function generateSheetSet(s, seed) {
+    const rng = mulberry32(seed);
+    const sheets = [];
+    const diagPool = ["grid", "tape", "segment", "dnl"];
+
+    for (let si = 0; si < s.sheetCount; si++) {
+      const problems = [];
+      for (let pi = 0; pi < s.perSheet; pi++) {
+        const type = s.types[Math.floor(rng() * s.types.length)];
+        const cat = s.categories[Math.floor(rng() * s.categories.length)];
+
+        // Prefer continuous-count scenarios when numMode uses decimal count
+        let scenPool = SCENARIOS[cat];
+        if (s.numMode === "dec_count" || s.numMode === "dec_both") {
+          const cont = scenPool.filter(sc => sc.allowDecCount);
+          if (cont.length > 0) scenPool = cont;
+        }
+        const scen = pick(rng, scenPool);
+        const nums = generateNumbers(rng, s, scen.allowDecCount);
+
+        let diagram = s.diagramType === "mix" ? diagPool[(pi + si) % diagPool.length] : s.diagramType;
+
+        // If F-23 convert mode, pick source & target diagram pair
+        let convertTarget = null;
+        if (s.questionMode === "convert") {
+          if (diagram === "grid") convertTarget = "tape";
+          else if (diagram === "tape") convertTarget = "dnl";
+          else if (diagram === "segment") convertTarget = "dnl";
+          else { diagram = "tape"; convertTarget = "dnl"; }
+        }
+
+        const unitStr = formatScaled(nums.unit10, 10);
+        const countStr = formatScaled(nums.count10, 10);
+        const totalStr = formatScaled(nums.total100, 100);
+
+        let text = "";
+        let eqLeft = "", eqOp = "", eqRight = "", eqRes = "", ansUnit = "";
+        if (type === "A") {
+          text = scen.textA(unitStr, countStr);
+          eqLeft = unitStr; eqOp = "×"; eqRight = countStr; eqRes = totalStr;
+          ansUnit = scen.qtyUnit;
+        } else if (type === "B") {
+          text = scen.textB(totalStr, countStr);
+          eqLeft = totalStr; eqOp = "÷"; eqRight = countStr; eqRes = unitStr;
+          ansUnit = scen.qtyUnit;
+        } else {
+          text = scen.textC(unitStr, totalStr);
+          eqLeft = totalStr; eqOp = "÷"; eqRight = unitStr; eqRes = countStr;
+          ansUnit = scen.countUnit;
+        }
+
+        // For F-22 choose mode: create 3 choices (1 correct + 2 plausible misconceptions)
+        let choices = null;
+        let correctChoiceIdx = 0;
+        if (s.questionMode === "choose") {
+          const variants = buildChoiceVariants(type, rng);
+          // Shuffle deterministically
+          const order = [0, 1, 2];
+          for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const tmp = order[i]; order[i] = order[j]; order[j] = tmp;
+          }
+          choices = order.map(idx => variants[idx]);
+          correctChoiceIdx = order.indexOf(0);
+        }
+
+        const prob = {
+          index: pi + 1,
+          type,
+          category: cat,
+          diagram,
+          convertTarget,
+          unit10: nums.unit10,
+          count10: nums.count10,
+          total100: nums.total100,
+          unitStr,
+          countStr,
+          totalStr,
+          qtyUnit: scen.qtyUnit,
+          countUnit: scen.countUnit,
+          text,
+          eqLeft, eqOp, eqRight, eqRes,
+          equationText: `${eqLeft} ${eqOp} ${eqRight} ＝ ${eqRes}`,
+          answerText: `${eqRes}${ansUnit}`,
+          ansUnit,
+          choices,
+          correctChoiceIdx
+        };
+
+        checkProblem(prob);
+        problems.push(prob);
+      }
+      sheets.push({ sheetNo: si + 1, problems });
+    }
+    return sheets;
+  }
+
+  function buildChoiceVariants(type, rng) {
+    // 0 = correct, 1 = misconception (swapped unit & total), 2 = misconception (wrong unknown slot)
+    const wrongType = type === "A" ? "B" : (type === "B" ? "C" : "A");
+    return [
+      { kind: "correct", overrideType: type, swapUnitTotal: false },
+      { kind: "swap",    overrideType: type, swapUnitTotal: true },
+      { kind: "wrongUnknown", overrideType: wrongType, swapUnitTotal: false }
+    ];
+  }
+
+  /* =====================================================================
+     5. Crisp Proportional SVG Diagram Renderers (F-10〜F-14, N-01, N-05)
+     ===================================================================== */
+  function escXml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getDisplayLabels(p, opts) {
+    const isAnswer = !!opts.isAnswer;
+    const isBlank = !!opts.isBlank; // F-21 / F-23 student scaffold
+    const mark = opts.unknownMark || "□";
+    const effType = opts.overrideType || p.type;
+    const swap = !!opts.swapUnitTotal;
+
+    const rawUnit = swap ? `${p.totalStr}${p.qtyUnit}` : `${p.unitStr}${p.qtyUnit}`;
+    const rawTotal = swap ? `${p.unitStr}${p.qtyUnit}` : `${p.totalStr}${p.qtyUnit}`;
+    const rawCount = `${p.countStr}${p.countUnit}`;
+
+    const red = "#c81e1e";
+    const blk = "#111111";
+
+    function slot(isUnknown, valStr) {
+      if (isBlank && !isAnswer) {
+        return { text: "　　", color: blk, boxed: true };
+      }
+      if (isBlank && isAnswer) {
+        return { text: valStr, color: red, boxed: isUnknown };
+      }
+      if (isUnknown) {
+        return isAnswer
+          ? { text: valStr, color: red, boxed: true }
+          : { text: mark, color: blk, boxed: true };
+      }
+      return { text: valStr, color: blk, boxed: false };
+    }
+
+    return {
+      unit:  slot(effType === "B", rawUnit),
+      total: slot(effType === "A", rawTotal),
+      count: slot(effType === "C", rawCount)
+    };
+  }
+
+  function svgLabel(x, y, info, fontSize, anchor) {
+    const anc = anchor || "middle";
+    const fs = fontSize || 12;
+    if (info.boxed) {
+      const w = Math.max(28, info.text.length * (fs * 0.72) + 10);
+      const h = fs + 7;
+      let rx = x - w / 2;
+      if (anc === "start") rx = x;
+      if (anc === "end") rx = x - w;
+      const ry = y - h + 3;
+      const stroke = info.color === "#c81e1e" ? "#c81e1e" : "#111";
+      return `<g>
+        <rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="#fff" stroke="${stroke}" stroke-width="1.4"/>
+        <text x="${(rx + w / 2).toFixed(1)}" y="${(y - 1).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${info.color}">${escXml(info.text)}</text>
+      </g>`;
+    }
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anc}" font-size="${fs}" font-weight="700" fill="${info.color}">${escXml(info.text)}</text>`;
+  }
+
+  function svgBraceTop(x1, x2, y, h) {
+    const mid = (x1 + x2) / 2;
+    return `<path d="M ${x1.toFixed(1)} ${(y + h).toFixed(1)} Q ${x1.toFixed(1)} ${y.toFixed(1)} ${(x1 + Math.min(10, (x2 - x1) / 4)).toFixed(1)} ${y.toFixed(1)} L ${(mid - 5).toFixed(1)} ${y.toFixed(1)} Q ${mid.toFixed(1)} ${y.toFixed(1)} ${mid.toFixed(1)} ${(y - 4).toFixed(1)} Q ${mid.toFixed(1)} ${y.toFixed(1)} ${(mid + 5).toFixed(1)} ${y.toFixed(1)} L ${(x2 - Math.min(10, (x2 - x1) / 4)).toFixed(1)} ${y.toFixed(1)} Q ${x2.toFixed(1)} ${y.toFixed(1)} ${x2.toFixed(1)} ${(y + h).toFixed(1)}" fill="none" stroke="#222" stroke-width="1.2"/>`;
+  }
+
+  function svgBraceBottom(x1, x2, y, h) {
+    const mid = (x1 + x2) / 2;
+    return `<path d="M ${x1.toFixed(1)} ${(y - h).toFixed(1)} Q ${x1.toFixed(1)} ${y.toFixed(1)} ${(x1 + Math.min(10, (x2 - x1) / 4)).toFixed(1)} ${y.toFixed(1)} L ${(mid - 5).toFixed(1)} ${y.toFixed(1)} Q ${mid.toFixed(1)} ${y.toFixed(1)} ${mid.toFixed(1)} ${(y + 4).toFixed(1)} Q ${mid.toFixed(1)} ${y.toFixed(1)} ${(mid + 5).toFixed(1)} ${y.toFixed(1)} L ${(x2 - Math.min(10, (x2 - x1) / 4)).toFixed(1)} ${y.toFixed(1)} Q ${x2.toFixed(1)} ${y.toFixed(1)} ${x2.toFixed(1)} ${(y - h).toFixed(1)}" fill="none" stroke="#222" stroke-width="1.2"/>`;
+  }
+
+  // F-10: マス目 (Grid)
+  function renderGridSVG(p, opts) {
+    const W = 320, H = 104;
+    const labels = getDisplayLabels(p, opts);
+    const countVal = p.count10 / 10;
+    const fullCount = Math.floor(p.count10 / 10);
+    const frac10 = p.count10 % 10;
+
+    const x0 = 24, usableW = 272;
+    const barY = 38, barH = 26;
+    let body = "";
+
+    let firstCellW = 0;
+    let actualEndX = x0 + usableW;
+
+    if (frac10 === 0 && fullCount <= 8) {
+      // Exact integer cells
+      const n = Math.max(1, fullCount);
+      const cw = usableW / n;
+      firstCellW = cw;
+      for (let i = 0; i < n; i++) {
+        const cx = x0 + i * cw;
+        const fill = i === 0 ? "#f1f5f9" : "#ffffff";
+        body += `<rect x="${cx.toFixed(1)}" y="${barY}" width="${cw.toFixed(1)}" height="${barH}" fill="${fill}" stroke="#111" stroke-width="1.5"/>`;
+      }
+      actualEndX = x0 + n * cw;
+    } else if (frac10 === 0 && fullCount > 8) {
+      // First 2 cells + ellipsis + last cell
+      const cw = 56;
+      firstCellW = cw;
+      const gap = 46;
+      const totalSpan = cw * 3 + gap;
+      const sx = (W - totalSpan) / 2;
+      body += `<rect x="${sx.toFixed(1)}" y="${barY}" width="${cw}" height="${barH}" fill="#f1f5f9" stroke="#111" stroke-width="1.5"/>`;
+      body += `<rect x="${(sx + cw).toFixed(1)}" y="${barY}" width="${cw}" height="${barH}" fill="#fff" stroke="#111" stroke-width="1.5"/>`;
+      body += `<text x="${(sx + cw * 2 + gap / 2).toFixed(1)}" y="${barY + 18}" text-anchor="middle" font-size="16" font-weight="700" fill="#111">…</text>`;
+      body += `<rect x="${(sx + cw * 2 + gap).toFixed(1)}" y="${barY}" width="${cw}" height="${barH}" fill="#fff" stroke="#111" stroke-width="1.5"/>`;
+      // Override start/end for braces
+      const ex = sx + totalSpan;
+      body += svgBraceTop(sx, ex, 24, 8);
+      body += svgLabel((sx + ex) / 2, 16, labels.total, 12);
+      body += svgLabel(sx + cw / 2, barY + 17, labels.unit, 10.5);
+      body += svgBraceBottom(sx, ex, 76, 7);
+      body += svgLabel((sx + ex) / 2, 95, labels.count, 12);
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+    } else {
+      // Decimal count (e.g. 0.5, 2.5, 3.4)
+      const displayCells = Math.min(Math.max(1, fullCount + 1), 6);
+      const cw = usableW / displayCells;
+      firstCellW = cw;
+      const shownFull = Math.min(fullCount, displayCells - 1);
+      for (let i = 0; i < shownFull; i++) {
+        const cx = x0 + i * cw;
+        body += `<rect x="${cx.toFixed(1)}" y="${barY}" width="${cw.toFixed(1)}" height="${barH}" fill="${i === 0 ? "#f1f5f9" : "#fff"}" stroke="#111" stroke-width="1.5"/>`;
+      }
+      // Partial cell
+      const px = x0 + shownFull * cw;
+      const partW = cw * (frac10 / 10);
+      body += `<rect x="${px.toFixed(1)}" y="${barY}" width="${partW.toFixed(1)}" height="${barH}" fill="#e2e8f0" stroke="#111" stroke-width="1.5"/>`;
+      body += `<rect x="${(px + partW).toFixed(1)}" y="${barY}" width="${(cw - partW).toFixed(1)}" height="${barH}" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+      actualEndX = px + partW;
+      // 1-unit reference mark if count < 1
+      if (fullCount === 0) {
+        body += `<text x="${(x0 + cw).toFixed(1)}" y="${barY + barH + 11}" text-anchor="middle" font-size="9.5" fill="#555">1${escXml(p.countUnit)}</text>`;
+      }
+    }
+
+    // Labels for normal/decimal case
+    body += svgBraceTop(x0, actualEndX, 24, 8);
+    body += svgLabel((x0 + actualEndX) / 2, 16, labels.total, 12);
+    // Unit label inside or below first cell
+    if (firstCellW >= 50 && fullCount >= 1) {
+      body += svgLabel(x0 + firstCellW / 2, barY + 17, labels.unit, 10.5);
+    } else {
+      body += svgLabel(x0 + firstCellW / 2, barY + 17, labels.unit, 9.5);
+    }
+    body += svgBraceBottom(x0, actualEndX, 76, 7);
+    body += svgLabel((x0 + actualEndX) / 2, 95, labels.count, 12);
+
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+
+  // F-11: テープ図 (Tape diagram)
+  function renderTapeSVG(p, opts) {
+    const W = 320, H = 108;
+    const labels = getDisplayLabels(p, opts);
+    const fullCount = Math.floor(p.count10 / 10);
+    const frac10 = p.count10 % 10;
+
+    const x0 = 24, usableW = 272;
+    const barY = 38, barH = 22;
+    let body = "";
+
+    let endX = x0 + usableW;
+    let unitEndX = x0 + 60;
+
+    if (frac10 === 0 && fullCount <= 8) {
+      const n = Math.max(1, fullCount);
+      const cw = usableW / n;
+      unitEndX = x0 + cw;
+      body += `<rect x="${x0}" y="${barY}" width="${usableW}" height="${barH}" fill="#fff" stroke="#111" stroke-width="1.6"/>`;
+      body += `<rect x="${x0}" y="${barY}" width="${cw.toFixed(1)}" height="${barH}" fill="#f1f5f9" stroke="#111" stroke-width="1.6"/>`;
+      for (let i = 1; i < n; i++) {
+        const tx = x0 + i * cw;
+        body += `<line x1="${tx.toFixed(1)}" y1="${barY}" x2="${tx.toFixed(1)}" y2="${barY + barH}" stroke="#111" stroke-width="1.3"/>`;
+      }
+    } else if (frac10 === 0 && fullCount > 8) {
+      const cw = 50;
+      unitEndX = x0 + cw;
+      body += `<rect x="${x0}" y="${barY}" width="${usableW}" height="${barH}" fill="#fff" stroke="#111" stroke-width="1.6"/>`;
+      body += `<rect x="${x0}" y="${barY}" width="${cw}" height="${barH}" fill="#f1f5f9" stroke="#111" stroke-width="1.6"/>`;
+      body += `<line x1="${x0 + cw * 2}" y1="${barY}" x2="${x0 + cw * 2}" y2="${barY + barH}" stroke="#111" stroke-width="1.3"/>`;
+      body += `<line x1="${x0 + usableW - cw}" y1="${barY}" x2="${x0 + usableW - cw}" y2="${barY + barH}" stroke="#111" stroke-width="1.3"/>`;
+      body += `<text x="${(x0 + cw * 2 + (usableW - cw * 3) / 2).toFixed(1)}" y="${barY + 16}" text-anchor="middle" font-size="14" font-weight="700" fill="#111">…</text>`;
+    } else {
+      // Decimal count
+      const totalUnits = Math.max(1, fullCount + 1);
+      const cw = usableW / Math.min(totalUnits, 6);
+      unitEndX = x0 + cw;
+      const shownFull = Math.min(fullCount, 5);
+      const actualW = shownFull * cw + cw * (frac10 / 10);
+      endX = x0 + actualW;
+      // Full dashed reference if count < 1
+      if (fullCount === 0) {
+        body += `<rect x="${x0}" y="${barY}" width="${cw.toFixed(1)}" height="${barH}" fill="none" stroke="#666" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+        body += `<rect x="${x0}" y="${barY}" width="${actualW.toFixed(1)}" height="${barH}" fill="#e2e8f0" stroke="#111" stroke-width="1.6"/>`;
+      } else {
+        body += `<rect x="${x0}" y="${barY}" width="${actualW.toFixed(1)}" height="${barH}" fill="#fff" stroke="#111" stroke-width="1.6"/>`;
+        body += `<rect x="${x0}" y="${barY}" width="${cw.toFixed(1)}" height="${barH}" fill="#f1f5f9" stroke="#111" stroke-width="1.6"/>`;
+        for (let i = 1; i <= shownFull; i++) {
+          const tx = x0 + i * cw;
+          body += `<line x1="${tx.toFixed(1)}" y1="${barY}" x2="${tx.toFixed(1)}" y2="${barY + barH}" stroke="#111" stroke-width="1.3"/>`;
+        }
+      }
+    }
+
+    // Top brace = total
+    body += svgBraceTop(x0, endX, 24, 8);
+    body += svgLabel((x0 + endX) / 2, 16, labels.total, 12);
+
+    // First unit brace/label below
+    body += `<line x1="${x0}" y1="${barY + barH + 2}" x2="${x0}" y2="${barY + barH + 10}" stroke="#333" stroke-width="1.1"/>`;
+    body += `<line x1="${unitEndX.toFixed(1)}" y1="${barY + barH + 2}" x2="${unitEndX.toFixed(1)}" y2="${barY + barH + 10}" stroke="#333" stroke-width="1.1"/>`;
+    body += svgLabel((x0 + unitEndX) / 2, barY + barH + 17, labels.unit, 10.5);
+
+    // Bottom overall brace = count
+    body += svgBraceBottom(x0, endX, 85, 6);
+    body += svgLabel((x0 + endX) / 2, 102, labels.count, 11.5);
+
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+
+  // F-11: 線分図 (Line segment diagram)
+  function renderSegmentSVG(p, opts) {
+    const W = 320, H = 104;
+    const labels = getDisplayLabels(p, opts);
+    const fullCount = Math.floor(p.count10 / 10);
+    const frac10 = p.count10 % 10;
+
+    const x0 = 26, usableW = 268;
+    const lineY = 50;
+    let body = "";
+
+    let endX = x0 + usableW;
+    let unitEndX = x0 + 60;
+
+    if (frac10 === 0 && fullCount <= 8) {
+      const n = Math.max(1, fullCount);
+      const cw = usableW / n;
+      unitEndX = x0 + cw;
+      body += `<line x1="${x0}" y1="${lineY}" x2="${endX}" y2="${lineY}" stroke="#111" stroke-width="2"/>`;
+      for (let i = 0; i <= n; i++) {
+        const tx = x0 + i * cw;
+        const th = (i === 0 || i === n) ? 9 : 6;
+        body += `<line x1="${tx.toFixed(1)}" y1="${lineY - th}" x2="${tx.toFixed(1)}" y2="${lineY + th}" stroke="#111" stroke-width="1.6"/>`;
+      }
+    } else if (frac10 === 0 && fullCount > 8) {
+      const cw = 48;
+      unitEndX = x0 + cw;
+      body += `<line x1="${x0}" y1="${lineY}" x2="${x0 + cw * 2 + 12}" y2="${lineY}" stroke="#111" stroke-width="2"/>`;
+      body += `<text x="${(x0 + usableW / 2 + 8).toFixed(1)}" y="${lineY + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#111">…</text>`;
+      body += `<line x1="${x0 + usableW - cw - 12}" y1="${lineY}" x2="${endX}" y2="${lineY}" stroke="#111" stroke-width="2"/>`;
+      [x0, x0 + cw, x0 + cw * 2, x0 + usableW - cw, endX].forEach((tx, idx) => {
+        const th = (idx === 0 || idx === 4) ? 9 : 6;
+        body += `<line x1="${tx.toFixed(1)}" y1="${lineY - th}" x2="${tx.toFixed(1)}" y2="${lineY + th}" stroke="#111" stroke-width="1.6"/>`;
+      });
+    } else {
+      const totalUnits = Math.max(1, fullCount + 1);
+      const cw = usableW / Math.min(totalUnits, 6);
+      unitEndX = x0 + cw;
+      const shownFull = Math.min(fullCount, 5);
+      const actualW = shownFull * cw + cw * (frac10 / 10);
+      endX = x0 + actualW;
+      if (fullCount === 0) {
+        body += `<line x1="${x0}" y1="${lineY}" x2="${unitEndX.toFixed(1)}" y2="${lineY}" stroke="#777" stroke-width="1.4" stroke-dasharray="4,2"/>`;
+        body += `<line x1="${unitEndX.toFixed(1)}" y1="${lineY - 7}" x2="${unitEndX.toFixed(1)}" y2="${lineY + 7}" stroke="#666" stroke-width="1.4"/>`;
+      }
+      body += `<line x1="${x0}" y1="${lineY}" x2="${endX.toFixed(1)}" y2="${lineY}" stroke="#111" stroke-width="2.2"/>`;
+      for (let i = 0; i <= shownFull; i++) {
+        const tx = x0 + i * cw;
+        body += `<line x1="${tx.toFixed(1)}" y1="${lineY - 7}" x2="${tx.toFixed(1)}" y2="${lineY + 7}" stroke="#111" stroke-width="1.6"/>`;
+      }
+      body += `<line x1="${endX.toFixed(1)}" y1="${lineY - 9}" x2="${endX.toFixed(1)}" y2="${lineY + 9}" stroke="#111" stroke-width="1.8"/>`;
+    }
+
+    // Top brace = total
+    body += svgBraceTop(x0, endX, 26, 8);
+    body += svgLabel((x0 + endX) / 2, 18, labels.total, 12);
+
+    // Unit label below first segment
+    body += svgBraceBottom(x0, unitEndX, 66, 5);
+    body += svgLabel((x0 + unitEndX) / 2, 81, labels.unit, 10.5);
+
+    // Count label at bottom right / overall
+    if (labels.count.boxed) {
+      body += svgLabel((x0 + endX) / 2, 98, labels.count, 11.5);
+    } else {
+      body += `<text x="${endX.toFixed(1)}" y="97" text-anchor="end" font-size="11" font-weight="700" fill="${labels.count.color}">全体で ${escXml(labels.count.text)}</text>`;
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+
+  // F-12: 2本の数直線 (Double Number Line)
+  function renderDoubleNumberLineSVG(p, opts) {
+    const W = 320, H = 108;
+    const labels = getDisplayLabels(p, opts);
+    const labelSide = opts.dnlLabelSide || "right";
+
+    const xLeft = labelSide === "left" ? 56 : 24;
+    const xRight = labelSide === "right" ? 268 : 298;
+    const usableW = xRight - xLeft - 24; // leave arrow room on right
+    const yTop = 40;
+    const yBot = 72;
+
+    const countVal = p.count10 / 10;
+    let x1Pos, xCountPos;
+
+    if (countVal > 1) {
+      xCountPos = xLeft + usableW;
+      // Proportional placement of 1, clamped to keep readable spacing
+      const rawX1 = xLeft + usableW / countVal;
+      x1Pos = Math.max(xLeft + 46, Math.min(xCountPos - 52, rawX1));
+    } else if (countVal < 1) {
+      x1Pos = xLeft + usableW;
+      const rawXC = xLeft + usableW * countVal;
+      xCountPos = Math.max(xLeft + 46, Math.min(x1Pos - 52, rawXC));
+    } else {
+      x1Pos = xLeft + usableW * 0.7;
+      xCountPos = x1Pos;
+    }
+
+    let body = "";
+
+    // Top & bottom axes with arrowheads
+    body += `<line x1="${xLeft}" y1="${yTop}" x2="${xRight}" y2="${yTop}" stroke="#111" stroke-width="1.7"/>`;
+    body += `<polyline points="${xRight - 6},${yTop - 4} ${xRight},${yTop} ${xRight - 6},${yTop + 4}" fill="none" stroke="#111" stroke-width="1.6"/>`;
+
+    body += `<line x1="${xLeft}" y1="${yBot}" x2="${xRight}" y2="${yBot}" stroke="#111" stroke-width="1.7"/>`;
+    body += `<polyline points="${xRight - 6},${yBot - 4} ${xRight},${yBot} ${xRight - 6},${yBot + 4}" fill="none" stroke="#111" stroke-width="1.6"/>`;
+
+    // Unit labels on left or right
+    const qtyU = `(${p.qtyUnit})`;
+    const cntU = `(${p.countUnit})`;
+    if (labelSide === "right") {
+      body += `<text x="${xRight + 5}" y="${yTop + 4}" text-anchor="start" font-size="11" font-weight="700" fill="#222">${escXml(qtyU)}</text>`;
+      body += `<text x="${xRight + 5}" y="${yBot + 4}" text-anchor="start" font-size="11" font-weight="700" fill="#222">${escXml(cntU)}</text>`;
+    } else {
+      body += `<text x="${xLeft - 8}" y="${yTop + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#222">${escXml(qtyU)}</text>`;
+      body += `<text x="${xLeft - 8}" y="${yBot + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#222">${escXml(cntU)}</text>`;
+    }
+
+    // 0 alignment
+    body += `<line x1="${xLeft}" y1="${yTop - 5}" x2="${xLeft}" y2="${yBot + 5}" stroke="#111" stroke-width="1.5"/>`;
+    body += `<text x="${xLeft}" y="${yTop - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#111">0</text>`;
+    body += `<text x="${xLeft}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="#111">0</text>`;
+
+    // Dashed correspondence line at 1
+    body += `<line x1="${x1Pos.toFixed(1)}" y1="${yTop - 5}" x2="${x1Pos.toFixed(1)}" y2="${yBot + 5}" stroke="#444" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+    body += `<line x1="${x1Pos.toFixed(1)}" y1="${yTop - 5}" x2="${x1Pos.toFixed(1)}" y2="${yTop + 5}" stroke="#111" stroke-width="1.6"/>`;
+    body += `<line x1="${x1Pos.toFixed(1)}" y1="${yBot - 5}" x2="${x1Pos.toFixed(1)}" y2="${yBot + 5}" stroke="#111" stroke-width="1.6"/>`;
+
+    // Value at 1: top = unit (without redundant unit text if clean, keep number only or compact)
+    const unitNumOnly = {
+      text: labels.unit.text.replace(p.qtyUnit, ""),
+      color: labels.unit.color,
+      boxed: labels.unit.boxed
+    };
+    const totalNumOnly = {
+      text: labels.total.text.replace(p.qtyUnit, ""),
+      color: labels.total.color,
+      boxed: labels.total.boxed
+    };
+    const countNumOnly = {
+      text: labels.count.text.replace(p.countUnit, ""),
+      color: labels.count.color,
+      boxed: labels.count.boxed
+    };
+
+    body += svgLabel(x1Pos, yTop - 11, unitNumOnly, 11.5);
+    body += `<text x="${x1Pos.toFixed(1)}" y="${yBot + 18}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111">1</text>`;
+
+    // Dashed correspondence line at count (if distinct from 1)
+    if (Math.abs(xCountPos - x1Pos) > 4) {
+      body += `<line x1="${xCountPos.toFixed(1)}" y1="${yTop - 5}" x2="${xCountPos.toFixed(1)}" y2="${yBot + 5}" stroke="#444" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+      body += `<line x1="${xCountPos.toFixed(1)}" y1="${yTop - 5}" x2="${xCountPos.toFixed(1)}" y2="${yTop + 5}" stroke="#111" stroke-width="1.6"/>`;
+      body += `<line x1="${xCountPos.toFixed(1)}" y1="${yBot - 5}" x2="${xCountPos.toFixed(1)}" y2="${yBot + 5}" stroke="#111" stroke-width="1.6"/>`;
+      body += svgLabel(xCountPos, yTop - 11, totalNumOnly, 11.5);
+      body += svgLabel(xCountPos, yBot + 19, countNumOnly, 11.5);
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+
+  function renderDiagramSVG(diagramType, p, opts) {
+    if (diagramType === "grid") return renderGridSVG(p, opts);
+    if (diagramType === "tape") return renderTapeSVG(p, opts);
+    if (diagramType === "segment") return renderSegmentSVG(p, opts);
+    return renderDoubleNumberLineSVG(p, opts);
+  }
+
+  function diagramNameJP(d) {
+    return { grid: "マス目", tape: "テープ図", segment: "線分図", dnl: "2本の数直線" }[d] || d;
+  }
+
+  /* =====================================================================
+     6. Sheet HTML Renderer (Problem & Answer Sheets)
+     ===================================================================== */
+  function renderAnswerAreaHTML(p, s, isAnswer) {
+    const choiceLetter = ["ア", "イ", "ウ"][p.correctChoiceIdx];
+    let choiceLine = "";
+    if (s.questionMode === "choose") {
+      choiceLine = `<div class="answer-row">
+        <div>正しい図の記号：${isAnswer
+          ? `<span class="ans-red" style="font-size:13px;margin-left:4px;">${choiceLetter}</span>`
+          : `<span class="write-underline short"></span>`}</div>
+      </div>`;
+    }
+
+    let eqHTML = "";
+    if (s.eqGuide === "boxes") {
+      if (isAnswer) {
+        eqHTML = `<div class="eq-line">式：
+          <span class="guide-box ans-red">${escXml(p.eqLeft)}</span>
+          <span class="guide-op ans-red">${escXml(p.eqOp)}</span>
+          <span class="guide-box ans-red">${escXml(p.eqRight)}</span>
+          <span>＝</span>
+          <span class="guide-box ans-red">${escXml(p.eqRes)}</span>
+        </div>`;
+      } else {
+        eqHTML = `<div class="eq-line">式：
+          <span class="guide-box"></span>
+          <span class="guide-op"></span>
+          <span class="guide-box"></span>
+          <span>＝</span>
+          <span class="guide-box"></span>
+        </div>`;
+      }
+    } else {
+      eqHTML = isAnswer
+        ? `<div class="eq-line">式：<span class="ans-red">${escXml(p.equationText)}</span></div>`
+        : `<div class="eq-line">式：<span class="write-underline"></span></div>`;
+    }
+
+    const ansHTML = isAnswer
+      ? `<div class="ans-line">答え：<span class="ans-red">${escXml(p.answerText)}</span></div>`
+      : `<div class="ans-line">答え：<span class="write-underline short"></span><span>${escXml(p.ansUnit)}</span></div>`;
+
+    return `<div class="answer-area">${choiceLine}<div class="answer-row">${eqHTML}${ansHTML}</div></div>`;
+  }
+
+  function renderProblemCardHTML(p, s, isAnswer) {
+    const baseOpts = {
+      isAnswer,
+      unknownMark: s.unknownMark,
+      dnlLabelSide: s.dnlLabelSide
+    };
+
+    let diagramHTML = "";
+    if (s.questionMode === "read") {
+      diagramHTML = `<div class="diagram-wrap">${renderDiagramSVG(p.diagram, p, baseOpts)}</div>`;
+    } else if (s.questionMode === "fill") {
+      diagramHTML = `<div class="diagram-wrap">${renderDiagramSVG(p.diagram, p, Object.assign({}, baseOpts, { isBlank: true }))}</div>`;
+    } else if (s.questionMode === "choose") {
+      const letters = ["ア", "イ", "ウ"];
+      const items = p.choices.map((ch, idx) => {
+        const isCorrect = idx === p.correctChoiceIdx;
+        const hl = isAnswer && isCorrect ? " correct-highlight" : "";
+        const svg = renderDiagramSVG(p.diagram, p, Object.assign({}, baseOpts, {
+          isAnswer: isAnswer && isCorrect,
+          overrideType: ch.overrideType,
+          swapUnitTotal: ch.swapUnitTotal
+        }));
+        return `<div class="choice-item${hl}">
+          <span class="choice-badge">${letters[idx]}</span>
+          ${svg}
+        </div>`;
+      }).join("");
+      diagramHTML = `<div class="choices-grid">${items}</div>`;
+    } else if (s.questionMode === "convert") {
+      const srcSvg = renderDiagramSVG(p.diagram, p, Object.assign({}, baseOpts, { isAnswer: false }));
+      const dstSvg = renderDiagramSVG(p.convertTarget, p, Object.assign({}, baseOpts, { isBlank: true }));
+      diagramHTML = `<div class="convert-grid">
+        <div class="convert-box">
+          <div class="convert-box-label">もとの図（${diagramNameJP(p.diagram)}）</div>
+          ${srcSvg}
+        </div>
+        <div class="convert-arrow">→</div>
+        <div class="convert-box">
+          <div class="convert-box-label">かきかえ（${diagramNameJP(p.convertTarget)}）</div>
+          ${dstSvg}
+        </div>
+      </div>`;
+    }
+
+    let instructionNote = "";
+    if (s.questionMode === "fill") instructionNote = "（図に数をかき入れて式を立てましょう）";
+    else if (s.questionMode === "choose") instructionNote = "（正しい図を選び、式と答えをかきましょう）";
+    else if (s.questionMode === "convert") instructionNote = "（右の図に表してから式と答えをかきましょう）";
+
+    return `<article class="problem-card">
+      <div>
+        <div class="problem-text"><span class="problem-num">(${p.index})</span>${escXml(p.text)}<span style="font-size:10px;color:#555;">${instructionNote}</span></div>
+        ${diagramHTML}
+      </div>
+      ${renderAnswerAreaHTML(p, s, isAnswer)}
+    </article>`;
+  }
+
+  function renderSingleSheetHTML(sheet, s, code, isAnswer) {
+    const denseClass = s.perSheet >= 10 ? " dense" : "";
+    const kindClass = isAnswer ? "sheet-answer" : "sheet-problem";
+    const badgeHTML = isAnswer
+      ? `<span class="sheet-kind-badge answer">解答</span>`
+      : `<span class="sheet-kind-badge">問題</span>`;
+    const pageLabel = `${isAnswer ? "解答" : "問題"} ${sheet.sheetNo}/${s.sheetCount}`;
+
+    const studentRow = isAnswer
+      ? `<div class="student-info-row"><div>※ 教師用・答え合わせ用（赤字が答えです）</div><div>${pageLabel}</div></div>`
+      : `<div class="student-info-row">
+          <div class="student-fields">
+            <span><span class="blank-line"></span>年 <span class="blank-line"></span>組 <span class="blank-line"></span>番</span>
+            <span>名前 <span class="blank-line name"></span></span>
+          </div>
+          <div>日付 <span class="blank-line date"></span> / <span class="blank-line date"></span></div>
+        </div>`;
+
+    const cards = sheet.problems.map(p => renderProblemCardHTML(p, s, isAnswer)).join("");
+
+    return `<section class="sheet ${kindClass} paper-${s.paperSize}${denseClass}">
+      <header class="sheet-header">
+        <div class="sheet-header-top">
+          <h3 class="sheet-title">${escXml(s.title || "単位量あたりの大きさ プリント")} ${badgeHTML}</h3>
+          <div class="sheet-meta">プリント番号: ${escXml(code)}</div>
+        </div>
+        ${studentRow}
+      </header>
+      <div class="problems-grid cols-${s.cols}">
+        ${cards}
+      </div>
+      <footer class="sheet-footer">
+        <span>単位量あたりの大きさ 図で考えるプリント作成アプリ</span>
+        <span>${pageLabel} ｜ プリント番号: ${escXml(code)}</span>
+      </footer>
+    </section>`;
+  }
+
+  /* =====================================================================
+     7. Pure-JS Uncompressed ZIP & OpenXML (.docx) Generator (F-35)
+     ===================================================================== */
+  const CRC_TABLE = (function() {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildZip(files) {
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    files.forEach(file => {
+      const nameBytes = encoder.encode(file.name);
+      const dataBytes = encoder.encode(file.content);
+      const crc = crc32(dataBytes);
+      const size = dataBytes.length;
+
+      // Local File Header (30 bytes + name)
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lhv = new DataView(lh.buffer);
+      lhv.setUint32(0, 0x04034b50, true);
+      lhv.setUint16(4, 20, true); // version needed
+      lhv.setUint16(6, 0x0800, true); // UTF-8 flag
+      lhv.setUint16(8, 0, true); // STORE (no compression)
+      lhv.setUint16(10, 0, true);
+      lhv.setUint16(12, 0, true);
+      lhv.setUint32(14, crc, true);
+      lhv.setUint32(18, size, true);
+      lhv.setUint32(22, size, true);
+      lhv.setUint16(26, nameBytes.length, true);
+      lhv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+
+      localParts.push(lh, dataBytes);
+
+      // Central Directory Header (46 bytes + name)
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const chv = new DataView(ch.buffer);
+      chv.setUint32(0, 0x02014b50, true);
+      chv.setUint16(4, 20, true);
+      chv.setUint16(6, 20, true);
+      chv.setUint16(8, 0x0800, true);
+      chv.setUint16(10, 0, true);
+      chv.setUint16(12, 0, true);
+      chv.setUint16(14, 0, true);
+      chv.setUint32(16, crc, true);
+      chv.setUint32(20, size, true);
+      chv.setUint32(24, size, true);
+      chv.setUint16(28, nameBytes.length, true);
+      chv.setUint16(30, 0, true);
+      chv.setUint16(32, 0, true);
+      chv.setUint16(34, 0, true);
+      chv.setUint16(36, 0, true);
+      chv.setUint32(38, 0, true);
+      chv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+
+      centralParts.push(ch);
+      offset += lh.length + dataBytes.length;
+    });
+
+    let centralSize = 0;
+    centralParts.forEach(p => { centralSize += p.length; });
+
+    // End of Central Directory (22 bytes)
+    const eocd = new Uint8Array(22);
+    const eocdv = new DataView(eocd.buffer);
+    eocdv.setUint32(0, 0x06054b50, true);
+    eocdv.setUint16(4, 0, true);
+    eocdv.setUint16(6, 0, true);
+    eocdv.setUint16(8, files.length, true);
+    eocdv.setUint16(10, files.length, true);
+    eocdv.setUint32(12, centralSize, true);
+    eocdv.setUint32(16, offset, true);
+    eocdv.setUint16(20, 0, true);
+
+    const totalLen = offset + centralSize + 22;
+    const out = new Uint8Array(totalLen);
+    let pos = 0;
+    localParts.forEach(p => { out.set(p, pos); pos += p.length; });
+    centralParts.forEach(p => { out.set(p, pos); pos += p.length; });
+    out.set(eocd, pos);
+    return out;
+  }
+
+  function docxPara(text, opts) {
+    const o = opts || {};
+    const sz = (o.size || 21); // half-points (21 = 10.5pt)
+    const bold = o.bold ? "<w:b/>" : "";
+    const color = o.color ? `<w:color w:val="${o.color}"/>` : "";
+    const spaceAfter = o.after !== undefined ? o.after : 100;
+    const pageBreak = o.pageBreakBefore ? "<w:pageBreakBefore/>" : "";
+    return `<w:p>
+      <w:pPr>${pageBreak}<w:spacing w:after="${spaceAfter}"/></w:pPr>
+      <w:r>
+        <w:rPr><w:rFonts w:ascii="Meiryo" w:eastAsia="Meiryo" w:hAnsi="Meiryo"/>${bold}${color}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>
+        <w:t xml:space="preserve">${escXml(text)}</w:t>
+      </w:r>
+    </w:p>`;
+  }
+
+  function exportDocx(sheets, s, code) {
+    const NS_W = "http" + "://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const NS_CT = "http" + "://schemas.openxmlformats.org/package/2006/content-types";
+    const NS_REL = "http" + "://schemas.openxmlformats.org/package/2006/relationships";
+    const REL_DOC = "http" + "://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument";
+
+    let bodyXml = "";
+    // Problem sheets
+    sheets.forEach((sheet, idx) => {
+      bodyXml += docxPara(`${s.title || "単位量あたりの大きさ プリント"}【問題 ${sheet.sheetNo}/${s.sheetCount}】`, {
+        size: 28, bold: true, after: 80, pageBreakBefore: idx > 0
+      });
+      bodyXml += docxPara(`___年 ___組 ___番  名前______________________   日付 ____ / ____   プリント番号: ${code}`, {
+        size: 19, after: 160
+      });
+      sheet.problems.forEach(p => {
+        bodyXml += docxPara(`(${p.index}) ${p.text}`, { size: 21, bold: true, after: 60 });
+        const diagHint = s.questionMode === "choose"
+          ? `【図の選択（${diagramNameJP(p.diagram)}）】 正しい図の記号： ______`
+          : `【図のメモ（${diagramNameJP(p.diagram)}）】 1あたり：${p.type === "B" ? s.unknownMark : p.unitStr + p.qtyUnit} ／ いくつ分：${p.type === "C" ? s.unknownMark : p.countStr + p.countUnit} ／ 全体：${p.type === "A" ? s.unknownMark : p.totalStr + p.qtyUnit}`;
+        bodyXml += docxPara(`    ${diagHint}`, { size: 19, color: "444444", after: 60 });
+        const eqPrompt = s.eqGuide === "boxes"
+          ? `    式： [　　] ○ [　　] ＝ [　　]       答え： ____________ ${p.ansUnit}`
+          : `    式： ________________________       答え： ____________ ${p.ansUnit}`;
+        bodyXml += docxPara(eqPrompt, { size: 20, after: 180 });
+      });
+    });
+
+    // Answer sheets
+    sheets.forEach(sheet => {
+      bodyXml += docxPara(`${s.title || "単位量あたりの大きさ プリント"}【解答 ${sheet.sheetNo}/${s.sheetCount}】`, {
+        size: 28, bold: true, color: "C81E1E", after: 80, pageBreakBefore: true
+      });
+      bodyXml += docxPara(`プリント番号: ${code}`, { size: 19, color: "555555", after: 160 });
+      sheet.problems.forEach(p => {
+        const choiceTxt = s.questionMode === "choose" ? `  正しい図：${["ア", "イ", "ウ"][p.correctChoiceIdx]} ／ ` : "  ";
+        bodyXml += docxPara(`(${p.index})${choiceTxt}式：${p.equationText}   答え：${p.answerText}`, {
+          size: 21, bold: true, color: "C81E1E", after: 120
+        });
+      });
+    });
+
+    // Page size (twips: 1mm ≈ 56.69 twips)
+    let pgW = 11906, pgH = 16838, orient = "portrait"; // A4
+    if (s.paperSize === "a4-landscape") { pgW = 16838; pgH = 11906; orient = "landscape"; }
+    else if (s.paperSize === "b5-portrait") { pgW = 10318; pgH = 14570; orient = "portrait"; }
+    else if (s.paperSize === "b5-landscape") { pgW = 14570; pgH = 10318; orient = "landscape"; }
+
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${NS_W}">
+  <w:body>
+    ${bodyXml}
+    <w:sectPr>
+      <w:pgSz w:w="${pgW}" w:h="${pgH}" w:orient="${orient}"/>
+      <w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="${NS_CT}">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+    const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${NS_REL}">
+  <Relationship Id="rId1" Type="${REL_DOC}" Target="word/document.xml"/>
+</Relationships>`;
+
+    const zipBytes = buildZip([
+      { name: "[Content_Types].xml", content: contentTypesXml },
+      { name: "_rels/.rels", content: relsXml },
+      { name: "word/document.xml", content: documentXml }
+    ]);
+
+    const blob = new Blob([zipBytes], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `unit-rate-${code}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast("Word (.docx) ファイルを書き出しました");
+  }
+
+  /* =====================================================================
+     8. App State, DOM Binding, Presets, and Print Controller
+     ===================================================================== */
+  let currentSeed = (Date.now() ^ 0x5A3C9E1B) >>> 0;
+  let currentView = "problem"; // "problem" | "answer" | "both"
+  let currentSheets = [];
+  let currentCode = "";
+
+  function $(id) { return document.getElementById(id); }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  function readSettingsFromUI() {
+    const types = [];
+    if ($("type-A").checked) types.push("A");
+    if ($("type-B").checked) types.push("B");
+    if ($("type-C").checked) types.push("C");
+    if (types.length === 0) { $("type-A").checked = true; types.push("A"); }
+
+    const categories = [];
+    if ($("cat-length").checked) categories.push("length");
+    if ($("cat-weight").checked) categories.push("weight");
+    if ($("cat-volume").checked) categories.push("volume");
+    if ($("cat-price").checked) categories.push("price");
+    if ($("cat-density").checked) categories.push("density");
+    if (categories.length === 0) { $("cat-length").checked = true; categories.push("length"); }
+
+    return {
+      types,
+      diagramType: $("diagram-type").value,
+      questionMode: $("question-mode").value,
+      eqGuide: $("eq-guide").value,
+      numMode: $("num-mode").value,
+      unitMin: Math.max(1, Number($("unit-min").value) || 2),
+      unitMax: Math.max(1, Number($("unit-max").value) || 12),
+      countMin: Math.max(1, Number($("count-min").value) || 2),
+      countMax: Math.max(1, Number($("count-max").value) || 8),
+      categories,
+      title: $("sheet-title-input").value.trim() || "単位量あたりの大きさ プリント",
+      perSheet: Number($("problems-per-sheet").value) || 6,
+      sheetCount: Number($("sheet-count").value) || 1,
+      cols: Number($("layout-cols").value) || 2,
+      paperSize: $("paper-size").value,
+      unknownMark: $("unknown-mark").value,
+      dnlLabelSide: $("dnl-label-side").value
+    };
+  }
+
+  function applySettingsToUI(s) {
+    $("type-A").checked = s.types.includes("A");
+    $("type-B").checked = s.types.includes("B");
+    $("type-C").checked = s.types.includes("C");
+    $("diagram-type").value = s.diagramType;
+    $("question-mode").value = s.questionMode;
+    $("eq-guide").value = s.eqGuide;
+    $("num-mode").value = s.numMode;
+    $("unit-min").value = s.unitMin;
+    $("unit-max").value = s.unitMax;
+    $("count-min").value = s.countMin;
+    $("count-max").value = s.countMax;
+    $("cat-length").checked = s.categories.includes("length");
+    $("cat-weight").checked = s.categories.includes("weight");
+    $("cat-volume").checked = s.categories.includes("volume");
+    $("cat-price").checked = s.categories.includes("price");
+    $("cat-density").checked = s.categories.includes("density");
+    if (s.title) $("sheet-title-input").value = s.title;
+    $("problems-per-sheet").value = String(s.perSheet);
+    $("sheet-count").value = String(s.sheetCount);
+    $("layout-cols").value = String(s.cols);
+    $("paper-size").value = s.paperSize;
+    $("unknown-mark").value = s.unknownMark;
+    $("dnl-label-side").value = s.dnlLabelSide;
+  }
+
+  function updatePageStyle(paperSize) {
+    const map = {
+      "a4-portrait":  "A4 portrait",
+      "a4-landscape": "A4 landscape",
+      "b5-portrait":  "B5 portrait",
+      "b5-landscape": "B5 landscape"
+    };
+    $("dynamic-page-style").textContent = `@page { size: ${map[paperSize] || "A4 portrait"}; margin: 10mm; }`;
+  }
+
+  function renderAll() {
+    const t0 = performance.now();
+    const s = readSettingsFromUI();
+    updatePageStyle(s.paperSize);
+    currentCode = encodePrintCode(s, currentSeed);
+    currentSheets = generateSheetSet(s, currentSeed);
+    const dt = (performance.now() - t0).toFixed(1);
+
+    $("current-code-display").textContent = currentCode;
+    $("reproduce-current-code").textContent = currentCode;
+    const totalProbs = currentSheets.length * s.perSheet;
+    $("verify-status").textContent = `検算OK：全${totalProbs}問（${s.sheetCount}枚・${dt}ms）`;
+
+    const canvas = $("preview-canvas");
+    canvas.classList.toggle("side-by-side", currentView === "both");
+
+    let html = "";
+    currentSheets.forEach(sheet => {
+      const probHTML = renderSingleSheetHTML(sheet, s, currentCode, false);
+      const ansHTML = renderSingleSheetHTML(sheet, s, currentCode, true);
+      if (currentView === "problem") {
+        // Keep answer sheet hidden on screen? No — for printing both, we render both and hide non-active via inline display?
+        // Better: render both in DOM for print, and control screen visibility via CSS class!
+        html += `<div class="sheet-pair">${probHTML.replace('class="sheet ', 'class="sheet screen-show ')}${ansHTML.replace('class="sheet ', 'class="sheet screen-hide ')}</div>`;
+      } else if (currentView === "answer") {
+        html += `<div class="sheet-pair">${probHTML.replace('class="sheet ', 'class="sheet screen-hide ')}${ansHTML.replace('class="sheet ', 'class="sheet screen-show ')}</div>`;
+      } else {
+        html += `<div class="sheet-pair">${probHTML}${ansHTML}</div>`;
+      }
+    });
+    canvas.innerHTML = html;
+
+    // Apply screen-only hide without breaking print
+    canvas.querySelectorAll(".screen-hide").forEach(el => {
+      el.setAttribute("data-screen-hidden", "1");
+    });
+  }
+
+  // Add screen-only hide rule dynamically
+  (function injectScreenHideRule() {
+    const st = document.createElement("style");
+    st.textContent = `@media screen { .sheet[data-screen-hidden="1"] { display: none; } }`;
+    document.head.appendChild(st);
+  })();
+
+  function triggerPrint(mode) {
+    document.body.classList.remove("print-both", "print-problem", "print-answer");
+    document.body.classList.add(mode);
+    window.print();
+  }
+
+  function copyCodeText() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(currentCode).then(() => {
+        showToast("プリント番号をコピーしました");
+      }).catch(() => fallbackCopy(currentCode));
+    } else {
+      fallbackCopy(currentCode);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast("プリント番号をコピーしました"); }
+    catch (e) { showToast("番号を選択してコピーしてください"); }
+    document.body.removeChild(ta);
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll(".tab-panel").forEach(panel => {
+      panel.classList.toggle("active", panel.id === "tab-" + tabName);
+    });
+    if (tabName === "presets") renderPresetLists();
+  }
+
+  /* ===== Presets (localStorage) ===== */
+  function loadUserPresets() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveUserPresets(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {
+      showToast("localStorage への保存に失敗しました");
+    }
+  }
+
+  function describeSettings(s) {
+    const diag = s.diagramType === "mix" ? "図ミックス" : diagramNameJP(s.diagramType);
+    const num = { int: "整数", dec_unit: "1あたり小数", dec_count: "いくつ分小数", dec_both: "両方小数" }[s.numMode] || s.numMode;
+    return `型:${s.types.join("/")} ｜ ${diag} ｜ ${num} ｜ ${s.perSheet}問×${s.sheetCount}枚（${s.cols}列）`;
+  }
+
+  function renderPresetLists() {
+    const biEl = $("builtin-preset-list");
+    biEl.innerHTML = BUILTIN_PRESETS.map(p => `
+      <div class="preset-item">
+        <div class="preset-info">
+          <h3>${escXml(p.name)}</h3>
+          <div class="preset-meta">${escXml(p.desc)}</div>
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="btn btn-primary" data-load-builtin="${p.id}">この設定を使う</button>
+        </div>
+      </div>
+    `).join("");
+
+    biEl.querySelectorAll("[data-load-builtin]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const found = BUILTIN_PRESETS.find(x => x.id === btn.dataset.loadBuiltin);
+        if (!found) return;
+        applySettingsToUI(found.settings);
+        currentSeed = ((currentSeed + 1013904223) >>> 0);
+        renderAll();
+        switchTab("create");
+        showToast(`「${found.name}」を読み込みました`);
+      });
+    });
+
+    const userList = loadUserPresets();
+    const uEl = $("user-preset-list");
+    if (userList.length === 0) {
+      uEl.innerHTML = `<div class="small-note">まだ保存した設定はありません。上の入力欄から現在の設定を保存できます。</div>`;
+      return;
+    }
+
+    uEl.innerHTML = userList.map((p, idx) => `
+      <div class="preset-item">
+        <div class="preset-info">
+          <h3>${escXml(p.name)}</h3>
+          <div class="preset-meta">${escXml(describeSettings(p.settings))}</div>
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="btn btn-primary" data-load-user="${idx}">読み込む</button>
+          <button type="button" class="btn btn-danger" data-del-user="${idx}">削除</button>
+        </div>
+      </div>
+    `).join("");
+
+    uEl.querySelectorAll("[data-load-user]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const list = loadUserPresets();
+        const item = list[Number(btn.dataset.loadUser)];
+        if (!item) return;
+        applySettingsToUI(item.settings);
+        renderAll();
+        switchTab("create");
+        showToast(`「${item.name}」を読み込みました`);
+      });
+    });
+
+    uEl.querySelectorAll("[data-del-user]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const list = loadUserPresets();
+        const idx = Number(btn.dataset.delUser);
+        const removed = list.splice(idx, 1)[0];
+        saveUserPresets(list);
+        renderPresetLists();
+        if (removed) showToast(`「${removed.name}」を削除しました`);
+      });
+    });
+  }
+
+  /* ===== Wire Up Event Listeners ===== */
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  [
+    "type-A", "type-B", "type-C",
+    "diagram-type", "question-mode", "eq-guide",
+    "num-mode", "unit-min", "unit-max", "count-min", "count-max",
+    "cat-length", "cat-weight", "cat-volume", "cat-price", "cat-density",
+    "sheet-title-input", "problems-per-sheet", "sheet-count",
+    "layout-cols", "paper-size", "unknown-mark", "dnl-label-side"
+  ].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("change", () => renderAll());
+    if (el.tagName === "INPUT" && el.type === "text") {
+      el.addEventListener("input", () => renderAll());
+    }
+  });
+
+  document.querySelectorAll(".seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentView = btn.dataset.view;
+      document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+
+  $("btn-regenerate").addEventListener("click", () => {
+    currentSeed = ((currentSeed * 1664525 + 1013904223) >>> 0);
+    renderAll();
+    showToast("新しい問題を作成しました");
+  });
+
+  $("btn-print-both").addEventListener("click", () => triggerPrint("print-both"));
+  $("btn-print-problem").addEventListener("click", () => triggerPrint("print-problem"));
+  $("btn-print-answer").addEventListener("click", () => triggerPrint("print-answer"));
+  $("btn-export-docx").addEventListener("click", () => {
+    exportDocx(currentSheets, readSettingsFromUI(), currentCode);
+  });
+
+  $("btn-copy-code").addEventListener("click", copyCodeText);
+  $("btn-copy-code-tab2").addEventListener("click", copyCodeText);
+
+  $("btn-reproduce").addEventListener("click", () => {
+    const raw = $("reproduce-input").value;
+    const decoded = decodePrintCode(raw);
+    const fb = $("reproduce-feedback");
+    if (!decoded) {
+      fb.className = "feedback-msg err";
+      fb.textContent = "プリント番号の形式が正しくありません（例：UR1-... の形式で入力してください）。";
+      return;
+    }
+    currentSeed = decoded.seed;
+    applySettingsToUI(decoded.settings);
+    renderAll();
+    fb.className = "feedback-msg ok";
+    fb.textContent = "再現しました！作成タブに切り替えます。";
+    switchTab("create");
+    showToast("プリント番号から問題を再現しました");
+  });
+
+  $("btn-save-preset").addEventListener("click", () => {
+    const name = $("preset-name-input").value.trim();
+    const fb = $("preset-feedback");
+    if (!name) {
+      fb.className = "feedback-msg err";
+      fb.textContent = "保存する設定名を入力してください。";
+      return;
+    }
+    const list = loadUserPresets();
+    list.unshift({ name, settings: readSettingsFromUI(), savedAt: Date.now() });
+    saveUserPresets(list);
+    $("preset-name-input").value = "";
+    fb.className = "feedback-msg ok";
+    fb.textContent = `「${name}」を保存しました。`;
+    renderPresetLists();
+    showToast(`「${name}」を保存しました`);
+  });
+
+  // Initial render
+  renderPresetLists();
+  renderAll();
+})();
+</script>
+</body>
+</html>
